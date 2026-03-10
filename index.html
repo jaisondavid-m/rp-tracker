@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Skill Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #13161e;
+      --surface2: #1a1e29;
+      --border: #252a38;
+      --accent: #b8f763;
+      --accent2: #5b8cfa;
+      --reward: #f7c663;
+      --text: #e8ecf5;
+      --muted: #6b7280;
+      --danger: #ff5f6e;
+      --pos: #b8f763;
+      --neg: #ff5f6e;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 40px 20px 80px;
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 0; opacity: 0.5;
+    }
+
+    .container { max-width: 760px; margin: 0 auto; position: relative; z-index: 1; }
+
+    /* ── Header ── */
+    header { margin-bottom: 36px; }
+
+    .header-tag {
+      font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--accent);
+      letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 8px;
+    }
+
+    h1 { font-size: clamp(30px,5vw,48px); font-weight: 800; line-height: 1; letter-spacing: -0.02em; }
+    h1 span { color: var(--accent); }
+
+    .subtitle { font-family: 'DM Mono', monospace; font-size: 13px; color: var(--muted); margin-top: 10px; }
+
+    /* ── Total Points Banner ── */
+    .points-banner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 28px;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .points-banner::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent2), var(--reward));
+    }
+
+    .banner-left { display: flex; flex-direction: column; gap: 4px; }
+
+    .banner-tag {
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase;
+    }
+
+    .banner-total {
+      font-size: 42px; font-weight: 800; letter-spacing: -0.03em; line-height: 1;
+      transition: color 0.3s;
+    }
+
+    .banner-total.pos  { color: var(--pos); }
+    .banner-total.neg  { color: var(--neg); }
+    .banner-total.zero { color: var(--muted); }
+
+    .banner-note { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .banner-right {
+      display: flex; flex-direction: column; gap: 6px; align-items: flex-end;
+    }
+
+    .b-row {
+      font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted);
+      display: flex; gap: 12px; align-items: center;
+    }
+
+    .b-val { font-weight: 500; min-width: 44px; text-align: right; color: var(--reward); }
+    .b-val.pos { color: var(--pos); }
+    .b-val.neg { color: var(--neg); }
+
+    /* ── Add Section ── */
+    .add-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px; margin-bottom: 24px;
+      position: relative; overflow: hidden;
+    }
+
+    .add-section::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+
+    .add-label {
+      font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+      letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 12px;
+    }
+
+    .input-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; }
+
+    .skill-input {
+      flex: 1; min-width: 160px;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 13px 16px; font-family: 'Syne', sans-serif; font-size: 15px; color: var(--text);
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .skill-input::placeholder { color: var(--muted); }
+    .skill-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(184,247,99,0.08); }
+
+    .pts-wrap { display: flex; flex-direction: column; gap: 5px; }
+
+    .pts-sublabel {
+      font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted);
+      letter-spacing: 0.1em; text-transform: uppercase; padding-left: 2px;
+    }
+
+    .pts-field {
+      width: 110px;
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 13px 12px; font-family: 'DM Mono', monospace; font-size: 15px;
+      color: var(--reward); outline: none; text-align: center;
+      transition: border-color 0.2s, box-shadow 0.2s, color 0.2s;
+    }
+
+    .pts-field:focus { border-color: var(--reward); box-shadow: 0 0 0 3px rgba(247,198,99,0.08); }
+    .pts-field.neg-color { color: var(--neg); }
+    .pts-field.pos-color { color: var(--pos); }
+
+    .add-btn {
+      background: var(--accent); color: #0d0f14; border: none; border-radius: 10px;
+      padding: 13px 22px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: transform 0.15s, box-shadow 0.15s; white-space: nowrap;
+    }
+
+    .add-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(184,247,99,0.25); }
+    .add-btn:active { transform: translateY(0); }
+
+    /* ── Stats ── */
+    .stats-bar { display: flex; gap: 10px; margin-bottom: 22px; flex-wrap: wrap; }
+
+    .stat-pill {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+      padding: 7px 14px; font-family: 'DM Mono', monospace; font-size: 11px;
+      display: flex; align-items: center; gap: 7px;
+    }
+
+    .stat-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .dot-total  { background: var(--muted); }
+    .dot-done   { background: var(--accent); }
+    .dot-reward { background: var(--reward); }
+
+    /* ── Skill Card ── */
+    .skills-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 36px; }
+
+    .skill-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px 18px; transition: border-color 0.2s, transform 0.2s;
+      animation: slideIn 0.3s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .skill-card:hover { border-color: rgba(184,247,99,0.2); transform: translateY(-1px); }
+    .skill-card.completed { border-color: rgba(184,247,99,0.25); }
+    .skill-card.rewarded-on { border-color: rgba(247,198,99,0.25); }
+
+    .skill-main { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+    .skill-name { flex: 1; min-width: 100px; font-size: 15px; font-weight: 600; }
+    .skill-name.done { text-decoration: line-through; color: var(--muted); }
+
+    /* Points cell */
+    .card-pts { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+
+    .card-pts-label {
+      font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.1em;
+    }
+
+    .card-pts-val {
+      font-family: 'DM Mono', monospace; font-size: 20px; font-weight: 500;
+      min-width: 64px; text-align: center; cursor: pointer;
+      border-radius: 6px; padding: 2px 4px;
+      transition: color 0.2s, background 0.2s;
+      color: var(--muted);
+    }
+
+    .card-pts-val:hover { background: var(--surface2); }
+    .card-pts-val.pts-pos { color: var(--pos); }
+    .card-pts-val.pts-neg { color: var(--neg); }
+    .card-pts-val.pts-zero { color: var(--muted); }
+
+    .pts-inline-input {
+      font-family: 'DM Mono', monospace; font-size: 17px; font-weight: 500;
+      background: var(--surface2); border: 1px solid var(--reward); border-radius: 6px;
+      padding: 3px 8px; color: var(--reward); width: 72px; text-align: center;
+      outline: none; box-shadow: 0 0 0 2px rgba(247,198,99,0.12);
+    }
+
+    /* Toggles */
+    .toggles { display: flex; gap: 14px; align-items: center; }
+
+    .toggle-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+
+    .toggle-label {
+      font-family: 'DM Mono', monospace; font-size: 9px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.1em;
+    }
+
+    .toggle { position: relative; width: 42px; height: 22px; cursor: pointer; }
+    .toggle input { display: none; }
+
+    .toggle-track {
+      position: absolute; inset: 0; border-radius: 999px;
+      background: var(--surface2); border: 1px solid var(--border);
+      transition: background 0.25s, border-color 0.25s;
+    }
+
+    .toggle-thumb {
+      position: absolute; top: 3px; left: 3px;
+      width: 14px; height: 14px; border-radius: 50%;
+      background: var(--muted); transition: transform 0.25s, background 0.25s;
+    }
+
+    .toggle input:checked ~ .toggle-track     { background: rgba(184,247,99,0.12); border-color: var(--accent); }
+    .toggle input:checked ~ .toggle-thumb     { transform: translateX(20px); background: var(--accent); }
+    .toggle.r-tog input:checked ~ .toggle-track { background: rgba(247,198,99,0.12); border-color: var(--reward); }
+    .toggle.r-tog input:checked ~ .toggle-thumb { background: var(--reward); }
+
+    .delete-btn {
+      background: none; border: 1px solid transparent; color: var(--muted);
+      cursor: pointer; padding: 5px; border-radius: 7px; font-size: 13px;
+      transition: color 0.2s, border-color 0.2s, background 0.2s; line-height: 1;
+    }
+
+    .delete-btn:hover { color: var(--danger); border-color: var(--danger); background: rgba(255,95,110,0.08); }
+
+    /* ── History ── */
+    .history-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px; position: relative; overflow: hidden;
+    }
+
+    .history-section::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent2), var(--reward));
+    }
+
+    .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+
+    .history-title { font-size: 13px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+
+    .clear-history {
+      font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+      background: none; border: 1px solid var(--border); border-radius: 6px;
+      padding: 4px 10px; cursor: pointer; transition: color 0.2s, border-color 0.2s;
+    }
+
+    .clear-history:hover { color: var(--danger); border-color: var(--danger); }
+
+    .history-list {
+      display: flex; flex-direction: column; gap: 8px;
+      max-height: 300px; overflow-y: auto; padding-right: 4px;
+    }
+
+    .history-list::-webkit-scrollbar { width: 4px; }
+    .history-list::-webkit-scrollbar-track { background: transparent; }
+    .history-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    .history-empty { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); text-align: center; padding: 24px 0; }
+
+    .history-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 12px; background: var(--surface2); border-radius: 9px;
+      border-left: 3px solid transparent; animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .history-item.type-added       { border-left-color: var(--accent2); }
+    .history-item.type-completed   { border-left-color: var(--accent); }
+    .history-item.type-uncompleted { border-left-color: var(--muted); }
+    .history-item.type-rewarded    { border-left-color: var(--reward); }
+    .history-item.type-unrewarded  { border-left-color: var(--muted); }
+    .history-item.type-points      { border-left-color: #a78bfa; }
+
+    .history-icon { font-size: 13px; flex-shrink: 0; margin-top: 1px; }
+    .history-content { flex: 1; }
+    .history-text { font-size: 12px; font-weight: 600; line-height: 1.4; }
+    .history-skill { color: var(--accent); }
+    .history-pts-pos { color: var(--pos); font-family: 'DM Mono', monospace; }
+    .history-pts-neg { color: var(--neg); font-family: 'DM Mono', monospace; }
+    .history-time { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); margin-top: 4px; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .h-rel   { color: var(--accent2); font-size: 10px; }
+    .h-sep   { color: var(--border); }
+    .h-date  { color: var(--muted); }
+    .h-clock { color: var(--reward); font-size: 10px; }
+
+    .empty-state { text-align: center; padding: 40px 0; }
+    .empty-icon { font-size: 36px; margin-bottom: 10px; }
+    .empty-text { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); }
+
+    /* ── Modal ── */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(5,7,12,0.8);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.18s ease;
+    }
+    .modal-backdrop.open { opacity: 1; pointer-events: all; }
+
+    .modal-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 30px 28px 24px;
+      width: 100%; max-width: 360px;
+      margin: 16px;
+      position: relative; overflow: hidden;
+      transform: translateY(16px) scale(0.96);
+      transition: transform 0.24s cubic-bezier(.34,1.45,.64,1);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    }
+    .modal-backdrop.open .modal-box { transform: translateY(0) scale(1); }
+
+    .modal-stripe {
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      border-radius: 20px 20px 0 0;
+    }
+    .stripe-green  { background: linear-gradient(90deg, var(--accent), #6ee77a); }
+    .stripe-red    { background: linear-gradient(90deg, var(--danger), #ff9d78); }
+    .stripe-gold   { background: linear-gradient(90deg, var(--reward), #ffd97d); }
+    .stripe-blue   { background: linear-gradient(90deg, var(--accent2), #818cf8); }
+    .stripe-purple { background: linear-gradient(90deg, #a78bfa, var(--accent2)); }
+
+    .modal-icon { font-size: 34px; text-align: center; margin-bottom: 12px; }
+
+    .modal-title {
+      font-size: 17px; font-weight: 800; text-align: center;
+      letter-spacing: -0.01em; margin-bottom: 8px;
+    }
+
+    .modal-desc {
+      font-family: 'DM Mono', monospace; font-size: 12px;
+      color: var(--muted); text-align: center; line-height: 1.65;
+      margin-bottom: 24px;
+    }
+    .modal-desc em { color: var(--text); font-style: normal; font-weight: 600; }
+
+    .modal-actions { display: flex; gap: 10px; }
+
+    .modal-cancel {
+      flex: 1; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 8px;
+      font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600;
+      color: var(--muted); cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .modal-cancel:hover { border-color: var(--muted); color: var(--text); }
+
+    .modal-confirm {
+      flex: 1.4; border: none; border-radius: 10px; padding: 12px 8px;
+      font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+      cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .modal-confirm:hover { transform: translateY(-1px); }
+    .modal-confirm:active { transform: translateY(0); }
+
+    .btn-green  { background: var(--accent); color: #0d0f14; }
+    .btn-green:hover  { box-shadow: 0 4px 18px rgba(184,247,99,0.35); }
+    .btn-red    { background: var(--danger); color: #fff; }
+    .btn-red:hover    { box-shadow: 0 4px 18px rgba(255,95,110,0.35); }
+    .btn-gold   { background: var(--reward); color: #0d0f14; }
+    .btn-gold:hover   { box-shadow: 0 4px 18px rgba(247,198,99,0.35); }
+    .btn-blue   { background: var(--accent2); color: #fff; }
+    .btn-blue:hover   { box-shadow: 0 4px 18px rgba(91,140,250,0.35); }
+    .btn-purple { background: #a78bfa; color: #fff; }
+    .btn-purple:hover { box-shadow: 0 4px 18px rgba(167,139,250,0.35); }
+  </style>
+</head>
+<body>
+
+<!-- ── Confirmation Modal ── -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-box">
+    <div class="modal-stripe" id="modalStripe"></div>
+    <div class="modal-icon"  id="modalIcon"></div>
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-desc"  id="modalDesc"></div>
+    <div class="modal-actions">
+      <button class="modal-cancel"  id="modalCancel"  onclick="closeModal()">Cancel</button>
+      <button class="modal-confirm" id="modalConfirm">Confirm</button>
+    </div>
+  </div>
+</div>
+<div class="container">
+
+  <header>
+    <div class="header-tag">// skill tracker v3.0</div>
+    <h1>Track Your <span>Skills.</span></h1>
+    <div class="subtitle">add skills · toggle status · track reward points</div>
+  </header>
+
+  <!-- Total Points Banner -->
+  <div class="points-banner">
+    <div class="banner-left">
+      <div class="banner-tag">// total reward points</div>
+      <div class="banner-total zero" id="bannerTotal">0</div>
+      <div class="banner-note">all skills with reward toggle ON</div>
+    </div>
+    <div class="banner-right">
+      <div class="b-row">
+        <span>rewarded skills</span>
+        <span class="b-val" id="bCount">0</span>
+      </div>
+      <div class="b-row">
+        <span>positive pts</span>
+        <span class="b-val pos" id="bPos">+0</span>
+      </div>
+      <div class="b-row">
+        <span>negative pts</span>
+        <span class="b-val neg" id="bNeg">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Skill -->
+  <div class="add-section">
+    <div class="add-label">// add new skill</div>
+    <div class="input-row">
+      <input class="skill-input" id="skillInput" type="text" placeholder="e.g. Learn React, CSS Grid, JavaScript..." maxlength="80"/>
+      <div class="pts-wrap">
+        <div class="pts-sublabel">Reward Points</div>
+        <input class="pts-field" id="pointsInput" type="number" placeholder="0" step="1" value="0"/>
+      </div>
+      <button class="add-btn" onclick="addSkill()">+ Add Skill</button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-pill"><span class="stat-dot dot-total"></span><span id="statTotal">0 skills</span></div>
+    <div class="stat-pill"><span class="stat-dot dot-done"></span><span id="statDone">0 completed</span></div>
+    <div class="stat-pill"><span class="stat-dot dot-reward"></span><span id="statReward">0 rewarded</span></div>
+  </div>
+
+  <!-- Skills List -->
+  <div class="skills-list" id="skillsList"></div>
+
+  <!-- History -->
+  <div class="history-section">
+    <div class="history-header">
+      <div class="history-title">📋 Activity History</div>
+      <button class="clear-history" onclick="clearHistory()">Clear</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <div class="history-empty">No activity yet.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const SK = 'skt_skills';
+  const HK = 'skt_history';
+
+  const load = k => JSON.parse(localStorage.getItem(k) || '[]');
+  const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+
+  /* ── History ── */
+  function addHistory(type, skillName, extra) {
+    const h = load(HK);
+    h.unshift({ type, skillName, extra, time: new Date().toISOString() });
+    save(HK, h);
+    renderHistory();
+  }
+
+  function formatTime(iso) {
+    const d = new Date(iso);
+    const date = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    const time = d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+    const now = new Date();
+    const s = Math.floor((now - d) / 1000);
+    let rel = '';
+    if (s < 60)       rel = 'just now';
+    else if (s < 3600) rel = `${Math.floor(s/60)}m ago`;
+    else if (s < 86400) rel = `${Math.floor(s/3600)}h ago`;
+    else               rel = `${Math.floor(s/86400)}d ago`;
+    return { date, time, rel };
+  }
+
+  const HCFG = {
+    added:       { icon: '✦',  label: 'Added' },
+    completed:   { icon: '✅', label: 'Completed' },
+    uncompleted: { icon: '↩️', label: 'Marked incomplete' },
+    rewarded:    { icon: '🏆', label: 'Reward ON' },
+    unrewarded:  { icon: '🔕', label: 'Reward OFF' },
+    points:      { icon: '✏️', label: 'Points changed' },
+  };
+
+  function ptsHtml(pts) {
+    if (pts === 0 || pts === undefined) return `<span style="color:var(--muted);font-family:'DM Mono',monospace">0 pts</span>`;
+    if (pts > 0) return `<span class="history-pts-pos">+${pts} pts</span>`;
+    return `<span class="history-pts-neg">${pts} pts</span>`;
+  }
+
+  function renderHistory() {
+    const hist = load(HK);
+    const el = document.getElementById('historyList');
+    if (!hist.length) { el.innerHTML = '<div class="history-empty">No activity yet. Add a skill to start.</div>'; return; }
+    el.innerHTML = hist.map(h => {
+      const cfg = HCFG[h.type] || { icon: '•', label: h.type };
+      let extra = '';
+      if (h.type === 'added' && h.extra !== undefined)  extra = ' · ' + ptsHtml(h.extra);
+      if (h.type === 'points' && h.extra !== undefined) extra = ' → ' + ptsHtml(h.extra);
+      const ft = formatTime(h.time);
+      return `
+        <div class="history-item type-${h.type}">
+          <div class="history-icon">${cfg.icon}</div>
+          <div class="history-content">
+            <div class="history-text">${cfg.label}: <span class="history-skill">${esc(h.skillName)}</span>${extra}</div>
+            <div class="history-time">
+              <span class="h-rel">${ft.rel}</span>
+              <span class="h-sep">·</span>
+              <span class="h-date">${ft.date}</span>
+              <span class="h-sep">·</span>
+              <span class="h-clock">${ft.time}</span>
+            </div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ── Banner & Stats ── */
+  function renderStats(skills) {
+    const rewarded = skills.filter(s => s.rewarded);
+    const total = rewarded.reduce((sum, s) => sum + (s.points || 0), 0);
+    const posSum = rewarded.filter(s => (s.points||0) > 0).reduce((a,s) => a + s.points, 0);
+    const negSum = rewarded.filter(s => (s.points||0) < 0).reduce((a,s) => a + s.points, 0);
+
+    const el = document.getElementById('bannerTotal');
+    el.textContent = total > 0 ? '+' + total : total;
+    el.className = 'banner-total ' + (total > 0 ? 'pos' : total < 0 ? 'neg' : 'zero');
+
+    document.getElementById('bCount').textContent = rewarded.length;
+    document.getElementById('bPos').textContent   = '+' + posSum;
+    document.getElementById('bNeg').textContent   = negSum;
+
+    document.getElementById('statTotal').textContent  = `${skills.length} skill${skills.length!==1?'s':''}`;
+    document.getElementById('statDone').textContent   = `${skills.filter(s=>s.completed).length} completed`;
+    document.getElementById('statReward').textContent = `${rewarded.length} rewarded`;
+  }
+
+  /* ── Render Skills ── */
+  function ptsClass(pts) {
+    if (pts > 0) return 'pts-pos';
+    if (pts < 0) return 'pts-neg';
+    return 'pts-zero';
+  }
+
+  function ptsDisplay(pts) {
+    if (pts > 0) return '+' + pts;
+    return String(pts);
+  }
+
+  function renderSkills() {
+    const skills = load(SK);
+    const list = document.getElementById('skillsList');
+    renderStats(skills);
+
+    if (!skills.length) {
+      list.innerHTML = `<div class="empty-state"><div class="empty-icon">🎯</div><div class="empty-text">No skills yet. Add your first one above!</div></div>`;
+      return;
+    }
+
+    list.innerHTML = skills.map(s => {
+      const pts = s.points !== undefined ? s.points : 0;
+      const cardClass = [
+        s.completed ? 'completed' : '',
+        s.rewarded  ? 'rewarded-on' : ''
+      ].filter(Boolean).join(' ');
+
+      return `
+      <div class="skill-card ${cardClass}" id="card-${s.id}">
+        <div class="skill-main">
+          <div class="skill-name ${s.completed ? 'done' : ''}">${esc(s.name)}</div>
+
+          <div class="card-pts">
+            <div class="card-pts-label">Reward Pts</div>
+            <div class="card-pts-val ${ptsClass(pts)}"
+                 id="pts-${s.id}"
+                 onclick="editPoints('${s.id}')"
+                 title="Click to edit">${ptsDisplay(pts)}</div>
+          </div>
+
+          <div class="toggles">
+            <div class="toggle-wrap">
+              <div class="toggle-label">Done</div>
+              <label class="toggle">
+                <input type="checkbox" ${s.completed?'checked':''} onchange="toggleDone('${s.id}',this.checked)"/>
+                <div class="toggle-track"></div><div class="toggle-thumb"></div>
+              </label>
+            </div>
+            <div class="toggle-wrap">
+              <div class="toggle-label">Reward</div>
+              <label class="toggle r-tog">
+                <input type="checkbox" ${s.rewarded?'checked':''} onchange="toggleReward('${s.id}',this.checked)"/>
+                <div class="toggle-track"></div><div class="toggle-thumb"></div>
+              </label>
+            </div>
+            <button class="delete-btn" onclick="deleteSkill('${s.id}')" title="Remove">✕</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  /* ══════════════════════════════
+     Modal Engine
+  ══════════════════════════════ */
+  let _pendingAction = null;
+
+  function showModal({ icon, title, desc, confirmLabel, confirmClass, stripeClass, onConfirm }) {
+    document.getElementById('modalIcon').textContent    = icon;
+    document.getElementById('modalTitle').textContent   = title;
+    document.getElementById('modalDesc').innerHTML      = desc;
+    const btn = document.getElementById('modalConfirm');
+    btn.textContent  = confirmLabel;
+    btn.className    = 'modal-confirm ' + confirmClass;
+    document.getElementById('modalStripe').className = 'modal-stripe ' + stripeClass;
+    _pendingAction = onConfirm;
+    document.getElementById('modalBackdrop').classList.add('open');
+  }
+
+  function closeModal() {
+    document.getElementById('modalBackdrop').classList.remove('open');
+    _pendingAction = null;
+  }
+
+  document.getElementById('modalConfirm').addEventListener('click', () => {
+    if (_pendingAction) _pendingAction();
+    closeModal();
+  });
+
+  // Close on backdrop click
+  document.getElementById('modalBackdrop').addEventListener('click', e => {
+    if (e.target === document.getElementById('modalBackdrop')) closeModal();
+  });
+
+  // Close on Escape
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+  /* ══════════════════════════════
+     Add Skill
+  ══════════════════════════════ */
+  function addSkill() {
+    const ni = document.getElementById('skillInput');
+    const pi = document.getElementById('pointsInput');
+    const name = ni.value.trim();
+    if (!name) { ni.focus(); return; }
+    const pts = parseInt(pi.value, 10) || 0;
+    const ptsLabel = pts === 0 ? 'no points' : (pts > 0 ? `+${pts} pts` : `${pts} pts`);
+
+    showModal({
+      icon: '✦',
+      title: 'Add this skill?',
+      desc: `Add <em>${esc(name)}</em> with <em>${ptsLabel}</em>?`,
+      confirmLabel: 'Yes, Add',
+      confirmClass: 'btn-green',
+      stripeClass: 'stripe-green',
+      onConfirm: () => {
+        const skills = load(SK);
+        skills.push({ id: Date.now().toString(), name, points: pts, completed: false, rewarded: false, createdAt: new Date().toISOString() });
+        save(SK, skills);
+        addHistory('added', name, pts);
+        ni.value = ''; pi.value = '0';
+        document.getElementById('pointsInput').className = 'pts-field';
+        renderSkills();
+        ni.focus();
+      }
+    });
+  }
+
+  /* ══════════════════════════════
+     Toggles
+  ══════════════════════════════ */
+  function toggleDone(id, checked) {
+    const skills = load(SK);
+    const s = skills.find(x => x.id === id);
+    if (!s) return;
+
+    // Revert the checkbox visually until confirmed
+    const cb = document.querySelector(`#card-${id} .toggle input[type=checkbox]:first-of-type`);
+
+    showModal({
+      icon: checked ? '✅' : '↩️',
+      title: checked ? 'Mark as completed?' : 'Mark as incomplete?',
+      desc: checked
+        ? `Mark <em>${esc(s.name)}</em> as done?`
+        : `Unmark <em>${esc(s.name)}</em> as complete?`,
+      confirmLabel: checked ? 'Mark Done' : 'Unmark',
+      confirmClass: checked ? 'btn-green' : 'btn-blue',
+      stripeClass:  checked ? 'stripe-green' : 'stripe-blue',
+      onConfirm: () => {
+        s.completed = checked;
+        save(SK, skills);
+        addHistory(checked ? 'completed' : 'uncompleted', s.name);
+        renderSkills();
+      }
+    });
+
+    // Revert toggle until confirmed
+    setTimeout(() => { const el = document.querySelector(`#card-${id} .toggle input`); if(el) el.checked = !checked; }, 0);
+  }
+
+  function toggleReward(id, checked) {
+    const skills = load(SK);
+    const s = skills.find(x => x.id === id);
+    if (!s) return;
+
+    showModal({
+      icon: checked ? '🏆' : '🔕',
+      title: checked ? 'Enable reward?' : 'Disable reward?',
+      desc: checked
+        ? `Turn ON reward tracking for <em>${esc(s.name)}</em>?<br>Its points will count toward the total.`
+        : `Turn OFF reward for <em>${esc(s.name)}</em>?<br>Its points won't count toward the total.`,
+      confirmLabel: checked ? 'Enable' : 'Disable',
+      confirmClass: checked ? 'btn-gold' : 'btn-blue',
+      stripeClass:  checked ? 'stripe-gold' : 'stripe-blue',
+      onConfirm: () => {
+        s.rewarded = checked;
+        save(SK, skills);
+        addHistory(checked ? 'rewarded' : 'unrewarded', s.name);
+        renderSkills();
+      }
+    });
+
+    // Revert toggle until confirmed
+    setTimeout(() => { const inputs = document.querySelectorAll(`#card-${id} .toggle input`); if(inputs[1]) inputs[1].checked = !checked; }, 0);
+  }
+
+  /* ══════════════════════════════
+     Inline Points Editor
+  ══════════════════════════════ */
+  function editPoints(id) {
+    const display = document.getElementById(`pts-${id}`);
+    if (!display) return;
+    const skills = load(SK);
+    const skill  = skills.find(s => s.id === id);
+    if (!skill) return;
+
+    const inp = document.createElement('input');
+    inp.type = 'number'; inp.step = '1';
+    inp.className = 'pts-inline-input';
+    inp.value = skill.points || 0;
+    display.replaceWith(inp);
+    inp.focus(); inp.select();
+
+    function commit() {
+      let v = parseInt(inp.value, 10);
+      if (isNaN(v)) v = 0;
+      if (v === (skill.points || 0)) { renderSkills(); return; } // no change, skip modal
+      const ptsLabel = v === 0 ? '0 pts' : (v > 0 ? `+${v} pts` : `${v} pts`);
+      showModal({
+        icon: '✏️',
+        title: 'Update reward points?',
+        desc: `Change points for <em>${esc(skill.name)}</em> to <em>${ptsLabel}</em>?`,
+        confirmLabel: 'Update',
+        confirmClass: 'btn-purple',
+        stripeClass: 'stripe-purple',
+        onConfirm: () => {
+          skill.points = v;
+          save(SK, skills);
+          addHistory('points', skill.name, v);
+          renderSkills();
+        }
+      });
+      // restore display if user cancels
+      renderSkills();
+    }
+
+    inp.addEventListener('blur', commit);
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter')  { e.preventDefault(); inp.blur(); }
+      if (e.key === 'Escape') renderSkills();
+    });
+  }
+
+  /* ══════════════════════════════
+     Delete Skill
+  ══════════════════════════════ */
+  function deleteSkill(id) {
+    const skills = load(SK);
+    const s = skills.find(x => x.id === id);
+    if (!s) return;
+
+    showModal({
+      icon: '🗑️',
+      title: 'Delete this skill?',
+      desc: `Permanently remove <em>${esc(s.name)}</em>?<br>This cannot be undone.`,
+      confirmLabel: 'Delete',
+      confirmClass: 'btn-red',
+      stripeClass: 'stripe-red',
+      onConfirm: () => {
+        const idx = skills.findIndex(x => x.id === id);
+        if (idx !== -1) skills.splice(idx, 1);
+        save(SK, skills);
+        renderSkills();
+      }
+    });
+  }
+
+  /* ══════════════════════════════
+     Clear History
+  ══════════════════════════════ */
+  function clearHistory() {
+    showModal({
+      icon: '🧹',
+      title: 'Clear all history?',
+      desc: `All activity logs will be <em>permanently deleted</em>.<br>Skills and points are not affected.`,
+      confirmLabel: 'Clear History',
+      confirmClass: 'btn-red',
+      stripeClass: 'stripe-red',
+      onConfirm: () => {
+        localStorage.removeItem(HK);
+        renderHistory();
+      }
+    });
+  }
+
+  /* ── Color the points input live ── */
+  document.getElementById('pointsInput').addEventListener('input', function() {
+    const v = parseInt(this.value, 10);
+    this.className = 'pts-field ' + (v > 0 ? 'pos-color' : v < 0 ? 'neg-color' : '');
+  });
+
+  document.getElementById('skillInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addSkill();
+  });
+
+  renderSkills();
+  renderHistory();
+  setInterval(renderHistory, 60000);
+</script>
+</body>
+</html>
