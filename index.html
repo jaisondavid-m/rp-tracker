@@ -470,6 +470,88 @@
     }
     .chip-add:hover { background: var(--accent2); color: #fff; }
     .preset-empty { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); padding: 12px 0; }
+    .chip-done { opacity: 0.45; pointer-events: none; }
+    .chip-name-done { text-decoration: line-through; color: var(--muted); }
+    .chip-added-badge {
+      padding: 6px 11px; border-left: 1px solid var(--border);
+      color: var(--accent); font-size: 13px; display: flex; align-items: center;
+    }
+
+    /* ── Export / Import Modal ── */
+    .transfer-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; margin-bottom: 24px; position: relative; overflow: hidden;
+    }
+    .transfer-section::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent2), #a78bfa);
+    }
+    .transfer-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px 0; cursor: pointer; user-select: none;
+    }
+    .transfer-header-label {
+      font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+      letter-spacing: 0.15em; text-transform: uppercase;
+    }
+    .transfer-toggle-icon {
+      font-family: 'DM Mono', monospace; font-size: 16px; color: var(--muted);
+      transition: transform 0.2s; display: inline-block;
+    }
+    .transfer-section.collapsed .transfer-toggle-icon { transform: rotate(-90deg); }
+    .transfer-body { padding: 16px 20px 20px; }
+    .transfer-section.collapsed .transfer-body { display: none; }
+
+    .transfer-tabs { display: flex; gap: 0; margin-bottom: 16px; background: var(--surface2); border-radius: 10px; padding: 3px; border: 1px solid var(--border); width: fit-content; }
+    .transfer-tab {
+      font-family: 'DM Mono', monospace; font-size: 12px; padding: 7px 18px;
+      border-radius: 8px; cursor: pointer; color: var(--muted); transition: all 0.15s;
+    }
+    .transfer-tab.active { background: var(--accent2); color: #fff; font-weight: 500; }
+
+    .transfer-pane { display: none; }
+    .transfer-pane.active { display: block; }
+
+    .transfer-desc {
+      font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted);
+      margin-bottom: 12px; line-height: 1.6;
+    }
+    .transfer-desc strong { color: var(--text); }
+
+    .export-box {
+      background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; font-family: 'DM Mono', monospace; font-size: 11px;
+      color: var(--accent); word-break: break-all; line-height: 1.5;
+      max-height: 120px; overflow-y: auto; cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .export-box:hover { border-color: var(--accent2); }
+
+    .export-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+
+    .ex-btn {
+      font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+      padding: 9px 18px; border-radius: 9px; border: none; cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .ex-btn:hover { transform: translateY(-1px); }
+    .ex-btn.copy-btn { background: var(--accent2); color: #fff; }
+    .ex-btn.copy-btn:hover { box-shadow: 0 4px 14px rgba(91,140,250,0.35); }
+    .ex-btn.dl-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); }
+
+    .import-textarea {
+      width: 100%; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px; font-family: 'DM Mono', monospace;
+      font-size: 11px; color: var(--text); resize: vertical; min-height: 100px;
+      outline: none; transition: border-color 0.2s;
+    }
+    .import-textarea:focus { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(91,140,250,0.08); }
+    .import-textarea::placeholder { color: var(--muted); }
+
+    .import-actions { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+    .import-status { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+    .import-status.ok  { color: var(--accent); }
+    .import-status.err { color: var(--danger); }
   </style>
 </head>
 <body>
@@ -532,7 +614,60 @@
   </div>
 
 
-  
+  <!-- Quick Preset Picker -->
+  <div class="preset-section" id="presetSection">
+    <div class="preset-header" onclick="togglePresets()">
+      <div class="preset-header-left">
+        <span class="preset-header-label">// quick add presets</span>
+      </div>
+      <span class="preset-toggle-icon" id="presetArrow">▾</span>
+    </div>
+    <div class="preset-body">
+      <div class="cat-tabs" id="catTabs"></div>
+      <div class="preset-grid" id="presetGrid"></div>
+    </div>
+  </div>
+
+  <!-- Transfer Panel -->
+  <div class="transfer-section" id="transferSection">
+    <div class="transfer-header" onclick="toggleTransfer()">
+      <div class="transfer-header-label">// export · import data</div>
+      <span class="transfer-toggle-icon" id="transferArrow">▾</span>
+    </div>
+    <div class="transfer-body">
+      <div class="transfer-tabs">
+        <div class="transfer-tab active" id="tabExport" onclick="switchTransferTab('export')">📤 Export</div>
+        <div class="transfer-tab"        id="tabImport" onclick="switchTransferTab('import')">📥 Import</div>
+      </div>
+
+      <!-- Export Pane -->
+      <div class="transfer-pane active" id="paneExport">
+        <div class="transfer-desc">
+          Copy all your skills &amp; history to transfer to another device.<br>
+          <strong>Paste it in the Import tab on your other device.</strong>
+        </div>
+        <div class="export-box" id="exportBox" onclick="copyExport()" title="Click to copy">generating…</div>
+        <div class="export-actions">
+          <button class="ex-btn copy-btn" onclick="copyExport()">📋 Copy to Clipboard</button>
+          <button class="ex-btn dl-btn"   onclick="downloadExport()">⬇ Download as File</button>
+        </div>
+      </div>
+
+      <!-- Import Pane -->
+      <div class="transfer-pane" id="paneImport">
+        <div class="transfer-desc">
+          Paste the exported data from your other device below.<br>
+          <strong>Choose merge (keep existing) or replace (overwrite all).</strong>
+        </div>
+        <textarea class="import-textarea" id="importTextarea" placeholder="Paste exported data here…"></textarea>
+        <div class="import-actions">
+          <button class="ex-btn copy-btn" onclick="doImport('merge')">🔀 Merge</button>
+          <button class="ex-btn dl-btn"   onclick="doImport('replace')">⚠️ Replace All</button>
+          <span class="import-status" id="importStatus"></span>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Stats -->
   <div class="stats-bar">
@@ -552,20 +687,6 @@
     </div>
     <div class="history-list" id="historyList">
       <div class="history-empty">No activity yet.</div>
-    </div>
-  </div>
-
-  <!-- Quick Preset Picker -->
-  <div class="preset-section" id="presetSection">
-    <div class="preset-header" onclick="togglePresets()">
-      <div class="preset-header-left">
-        <span class="preset-header-label">// quick add presets</span>
-      </div>
-      <span class="preset-toggle-icon" id="presetArrow">▾</span>
-    </div>
-    <div class="preset-body">
-      <div class="cat-tabs" id="catTabs"></div>
-      <div class="preset-grid" id="presetGrid"></div>
     </div>
   </div>
 
@@ -1032,11 +1153,19 @@
       const ptsLabel = p.pts > 0 ? '+' + p.pts : String(p.pts);
       const ptsClass = p.pts > 0 ? 'pts-pos' : p.pts < 0 ? 'pts-neg' : '';
       const alreadyAdded = existingNames.has(p.name);
+      if (alreadyAdded) {
+        return `
+          <div class="preset-chip chip-done" title="Already added: ${esc(p.name)}">
+            <div class="chip-name chip-name-done">${esc(p.name)}</div>
+            <div class="chip-pts" style="color:var(--muted)">${ptsLabel}</div>
+            <div class="chip-added-badge">✓</div>
+          </div>`;
+      }
       return `
         <div class="preset-chip" title="${esc(p.name)}">
           <div class="chip-name">${esc(p.name)}</div>
           <div class="chip-pts ${ptsClass}">${ptsLabel}</div>
-          <button class="chip-add" onclick="presetAdd(${i})" title="${alreadyAdded ? 'Add again' : 'Add skill'}">${alreadyAdded ? '↺' : '+'}</button>
+          <button class="chip-add" onclick="presetAdd(${i})" title="Add skill">+</button>
         </div>`;
     }).join('');
   }
@@ -1051,6 +1180,21 @@
     const p = filtered[flatIndex];
     if (!p) return;
 
+    // Block if already added
+    const existingNames = new Set(load(SK).map(s => s.name));
+    if (existingNames.has(p.name)) {
+      showModal({
+        icon: '⚠️',
+        title: 'Already added!',
+        desc: `<em>${esc(p.name)}</em> is already in your skill list.`,
+        confirmLabel: 'OK',
+        confirmClass: 'btn-blue',
+        stripeClass: 'stripe-blue',
+        onConfirm: () => {}
+      });
+      return;
+    }
+
     // Pre-fill the add form inputs
     document.getElementById('skillInput').value = p.name;
     document.getElementById('pointsInput').value = p.pts;
@@ -1063,6 +1207,120 @@
 
   // Initial render
   renderPresets();
+
+  /* ══════════════════════════════
+     Export / Import
+  ══════════════════════════════ */
+  function toggleTransfer() {
+    document.getElementById('transferSection').classList.toggle('collapsed');
+    refreshExport();
+  }
+
+  function switchTransferTab(tab) {
+    document.getElementById('tabExport').classList.toggle('active', tab === 'export');
+    document.getElementById('tabImport').classList.toggle('active', tab === 'import');
+    document.getElementById('paneExport').classList.toggle('active', tab === 'export');
+    document.getElementById('paneImport').classList.toggle('active', tab === 'import');
+    if (tab === 'export') refreshExport();
+  }
+
+  function buildExportPayload() {
+    return JSON.stringify({
+      _v: 1,
+      exported: new Date().toISOString(),
+      skills:  load(SK),
+      history: load(HK)
+    });
+  }
+
+  function refreshExport() {
+    const box = document.getElementById('exportBox');
+    if (!box) return;
+    const payload = buildExportPayload();
+    box.textContent = payload;
+  }
+
+  async function copyExport() {
+    refreshExport();
+    const text = document.getElementById('exportBox').textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      const btn = document.querySelector('.copy-btn');
+      const orig = btn.textContent;
+      btn.textContent = '✅ Copied!';
+      setTimeout(() => { btn.textContent = orig; }, 1800);
+    } catch {
+      document.getElementById('exportBox').select?.();
+      alert('Copy manually: select all text in the box above and copy.');
+    }
+  }
+
+  function downloadExport() {
+    refreshExport();
+    const payload = buildExportPayload();
+    const blob = new Blob([payload], { type: 'application/json' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = 'skill-tracker-backup-' + new Date().toISOString().slice(0,10) + '.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function doImport(mode) {
+    const raw = document.getElementById('importTextarea').value.trim();
+    const status = document.getElementById('importStatus');
+    if (!raw) { status.className = 'import-status err'; status.textContent = '⚠ Paste data first.'; return; }
+
+    let payload;
+    try { payload = JSON.parse(raw); } catch { status.className = 'import-status err'; status.textContent = '✕ Invalid data — not valid JSON.'; return; }
+    if (!payload.skills || !Array.isArray(payload.skills)) { status.className = 'import-status err'; status.textContent = '✕ Data format not recognised.'; return; }
+
+    const importedSkills  = payload.skills  || [];
+    const importedHistory = payload.history || [];
+    const count = importedSkills.length;
+
+    showModal({
+      icon: mode === 'replace' ? '⚠️' : '🔀',
+      title: mode === 'replace' ? 'Replace all data?' : 'Merge data?',
+      desc: mode === 'replace'
+        ? `This will <em>delete all existing skills & history</em> and replace with <em>${count} imported skills</em>.`
+        : `Import <em>${count} skills</em> from the other device. Existing skills won't be touched, duplicates skipped.`,
+      confirmLabel: mode === 'replace' ? 'Replace All' : 'Merge',
+      confirmClass: mode === 'replace' ? 'btn-red' : 'btn-green',
+      stripeClass:  mode === 'replace' ? 'stripe-red' : 'stripe-green',
+      onConfirm: () => {
+        if (mode === 'replace') {
+          save(SK, importedSkills);
+          save(HK, importedHistory);
+          status.className = 'import-status ok';
+          status.textContent = `✓ Replaced with ${count} skills.`;
+        } else {
+          const existing = load(SK);
+          const existingNames = new Set(existing.map(s => s.name));
+          const existingIds   = new Set(existing.map(s => s.id));
+          const toAdd = importedSkills.filter(s => !existingNames.has(s.name) && !existingIds.has(s.id));
+          save(SK, [...existing, ...toAdd]);
+
+          const existHistory = load(HK);
+          const existHIds = new Set(existHistory.map(h => h.time + h.skillName));
+          const histToAdd = importedHistory.filter(h => !existHIds.has(h.time + h.skillName));
+          save(HK, [...histToAdd, ...existHistory]);
+
+          status.className = 'import-status ok';
+          status.textContent = `✓ Merged ${toAdd.length} new skills (${count - toAdd.length} duplicates skipped).`;
+        }
+        document.getElementById('importTextarea').value = '';
+        renderSkills();
+        renderHistory();
+        renderPresets();
+        refreshExport();
+      }
+    });
+  }
+
+  // Refresh export box when transfer panel opens
+  refreshExport();
 
   renderSkills();
   renderHistory();
