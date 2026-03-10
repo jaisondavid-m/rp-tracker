@@ -412,6 +412,64 @@
     .btn-blue:hover   { box-shadow: 0 4px 18px rgba(91,140,250,0.35); }
     .btn-purple { background: #a78bfa; color: #fff; }
     .btn-purple:hover { box-shadow: 0 4px 18px rgba(167,139,250,0.35); }
+
+    /* ── Preset Panel ── */
+    .preset-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; margin-bottom: 24px; position: relative; overflow: hidden;
+    }
+    .preset-section::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, #a78bfa, var(--accent2), var(--reward));
+    }
+    .preset-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px 0; cursor: pointer; user-select: none;
+    }
+    .preset-header-left { display: flex; align-items: center; gap: 10px; }
+    .preset-header-label {
+      font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+      letter-spacing: 0.15em; text-transform: uppercase;
+    }
+    .preset-toggle-icon {
+      font-family: 'DM Mono', monospace; font-size: 16px; color: var(--muted);
+      transition: transform 0.2s; display: inline-block;
+    }
+    .preset-section.collapsed .preset-toggle-icon { transform: rotate(-90deg); }
+    .preset-body { padding: 14px 20px 18px; }
+    .preset-section.collapsed .preset-body { display: none; }
+    .cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .cat-tab {
+      font-family: 'DM Mono', monospace; font-size: 11px;
+      padding: 5px 13px; border-radius: 999px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface2);
+      color: var(--muted); transition: all 0.15s; white-space: nowrap;
+    }
+    .cat-tab:hover { border-color: var(--muted); color: var(--text); }
+    .cat-tab.active { background: var(--accent2); border-color: var(--accent2); color: #fff; font-weight: 500; }
+    .preset-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+    .preset-chip {
+      display: flex; align-items: stretch;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+    .preset-chip:hover { border-color: rgba(91,140,250,0.45); transform: translateY(-1px); }
+    .chip-name { font-size: 12px; font-weight: 600; padding: 8px 10px 8px 12px; line-height: 1.3; display: flex; align-items: center; }
+    .chip-pts {
+      font-family: 'DM Mono', monospace; font-size: 11px;
+      padding: 8px 8px; color: var(--reward); white-space: nowrap;
+      border-left: 1px solid var(--border); display: flex; align-items: center;
+    }
+    .chip-pts.pts-pos { color: var(--pos); }
+    .chip-pts.pts-neg { color: var(--neg); }
+    .chip-add {
+      background: none; border: none; border-left: 1px solid var(--border);
+      color: var(--muted); padding: 6px 11px; cursor: pointer; font-size: 15px;
+      transition: background 0.15s, color 0.15s; display: flex; align-items: center;
+    }
+    .chip-add:hover { background: var(--accent2); color: #fff; }
+    .preset-empty { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--muted); padding: 12px 0; }
   </style>
 </head>
 <body>
@@ -473,6 +531,9 @@
     </div>
   </div>
 
+
+  
+
   <!-- Stats -->
   <div class="stats-bar">
     <div class="stat-pill"><span class="stat-dot dot-total"></span><span id="statTotal">0 skills</span></div>
@@ -491,6 +552,20 @@
     </div>
     <div class="history-list" id="historyList">
       <div class="history-empty">No activity yet.</div>
+    </div>
+  </div>
+
+  <!-- Quick Preset Picker -->
+  <div class="preset-section" id="presetSection">
+    <div class="preset-header" onclick="togglePresets()">
+      <div class="preset-header-left">
+        <span class="preset-header-label">// quick add presets</span>
+      </div>
+      <span class="preset-toggle-icon" id="presetArrow">▾</span>
+    </div>
+    <div class="preset-body">
+      <div class="cat-tabs" id="catTabs"></div>
+      <div class="preset-grid" id="presetGrid"></div>
     </div>
   </div>
 
@@ -877,6 +952,117 @@
   document.getElementById('skillInput').addEventListener('keydown', e => {
     if (e.key === 'Enter') addSkill();
   });
+
+
+  /* ══════════════════════════════
+     Preset Data
+  ══════════════════════════════ */
+  const PRESETS = [
+    // ── Manual ──
+    { cat: 'Algebra',     name: 'Algebra - Level 0', pts: 100 },
+    { cat: 'Algebra',     name: 'Algebra - Level 1', pts: 200 },
+    { cat: 'Algebra',     name: 'Algebra - Level 2', pts: 300 },
+    { cat: 'C Language',  name: 'C - Level 1', pts: 300 },
+    { cat: 'C Language',  name: 'C - Level 2', pts: 600 },
+    { cat: 'C Language',  name: 'C - Level 3', pts: 900 },
+    { cat: 'C Language',  name: 'C - Level 4', pts: 900 },
+    { cat: 'C Language',  name: 'C - Level 5', pts: 900 },
+    { cat: 'C Language',  name: 'C - Level 6', pts: 900 },
+    // ── Aptitude ──
+    { cat: 'Aptitude', name: 'Aptitude Level - 1A · Number System, Ratio Proportion', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1B · Alligation & Mixtures, Partnership', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1C · Percentage, Profit Loss', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1D · Time & Work, Pipes & Cisterns', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1E · Averages, SI and CI', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1F · Time Speed Distance, Trains, Boats', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1G · Permutation, Combination & Probability', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1H · Ages & Calendar', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1I · Clocks & Directions', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1J · HCF and LCM, Problems on Numbers', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1K · Decimals, Fractions & Simplification', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1L · Square Roots, Logarithm', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1M · Stocks, Shares & Bankers Discount', pts: 100 },
+    { cat: 'Aptitude', name: 'Aptitude Level - 1N · Area, Volume & Surface', pts: 100 },
+    // ── HTML/CSS ──
+    { cat: 'HTML / CSS', name: 'HTML / CSS - Level 1 · Core Structure, Semantic HTML, Forms, Tables', pts: 300 },
+    // ── Git ──
+    { cat: 'Git / Github', name: 'Git & Github - Level 0 · Git Commands & Workspace', pts: 100 },
+    // ── Assembly ──
+    { cat: 'Hardware', name: 'Assembly & Dismantling - Level 0 · Electrical, Tools, Safety', pts: 100 },
+    // ── Logical Reasoning ──
+    { cat: 'Logical Reasoning', name: 'Logical Reasoning - 1A · Number Series, Letter Series', pts: 100 },
+    { cat: 'Logical Reasoning', name: 'Logical Reasoning - 1B · Essential Part, Classification', pts: 100 },
+    // ── Communication ──
+    { cat: 'Communication', name: 'Communication - 1A · Reading', pts: 100 },
+    { cat: 'Communication', name: 'Communication - 1B · Listening', pts: 100 },
+    { cat: 'Communication', name: 'Communication - 1C · Email Etiquette', pts: 100 },
+  ];
+
+  let activePresetCat = 'All';
+
+  function togglePresets() {
+    const sec = document.getElementById('presetSection');
+    sec.classList.toggle('collapsed');
+  }
+
+  function getPresetCats() {
+    const cats = ['All', ...new Set(PRESETS.map(p => p.cat))];
+    return cats;
+  }
+
+  function renderPresets() {
+    const tabs = document.getElementById('catTabs');
+    const grid = document.getElementById('presetGrid');
+    const cats = getPresetCats();
+
+    tabs.innerHTML = cats.map(c =>
+      `<div class="cat-tab ${c === activePresetCat ? 'active' : ''}" onclick="setPresetCat('${c}')">${c}</div>`
+    ).join('');
+
+    const filtered = activePresetCat === 'All' ? PRESETS : PRESETS.filter(p => p.cat === activePresetCat);
+
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="preset-empty">No presets in this category.</div>';
+      return;
+    }
+
+    const existingNames = new Set(load(SK).map(s => s.name));
+
+    grid.innerHTML = filtered.map((p, i) => {
+      const ptsLabel = p.pts > 0 ? '+' + p.pts : String(p.pts);
+      const ptsClass = p.pts > 0 ? 'pts-pos' : p.pts < 0 ? 'pts-neg' : '';
+      const alreadyAdded = existingNames.has(p.name);
+      return `
+        <div class="preset-chip" title="${esc(p.name)}">
+          <div class="chip-name">${esc(p.name)}</div>
+          <div class="chip-pts ${ptsClass}">${ptsLabel}</div>
+          <button class="chip-add" onclick="presetAdd(${i})" title="${alreadyAdded ? 'Add again' : 'Add skill'}">${alreadyAdded ? '↺' : '+'}</button>
+        </div>`;
+    }).join('');
+  }
+
+  function setPresetCat(cat) {
+    activePresetCat = cat;
+    renderPresets();
+  }
+
+  function presetAdd(flatIndex) {
+    const filtered = activePresetCat === 'All' ? PRESETS : PRESETS.filter(p => p.cat === activePresetCat);
+    const p = filtered[flatIndex];
+    if (!p) return;
+
+    // Pre-fill the add form inputs
+    document.getElementById('skillInput').value = p.name;
+    document.getElementById('pointsInput').value = p.pts;
+    const v = p.pts;
+    document.getElementById('pointsInput').className = 'pts-field ' + (v > 0 ? 'pos-color' : v < 0 ? 'neg-color' : '');
+
+    // Trigger modal via addSkill
+    addSkill();
+  }
+
+  // Initial render
+  renderPresets();
 
   renderSkills();
   renderHistory();
